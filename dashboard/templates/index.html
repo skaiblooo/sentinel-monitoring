@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Sentinel — System Health Monitor</title>
+<style>
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: #0f1117;
+    color: #e6e6e6;
+    margin: 0;
+    padding: 40px;
+  }
+  h1 {
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+  .subtitle {
+    color: #8a8f98;
+    margin-bottom: 32px;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 20px;
+  }
+  .card {
+    background: #1a1d27;
+    border-radius: 12px;
+    padding: 24px;
+    border-left: 6px solid #555;
+    transition: border-color 0.3s ease;
+  }
+  .card.healthy { border-left-color: #2ecc71; }
+  .card.warning { border-left-color: #f1c40f; }
+  .card.danger { border-left-color: #e74c3c; }
+  .card.warming_up, .card.no_data { border-left-color: #555; }
+
+  .service-name {
+    font-size: 18px;
+    font-weight: 600;
+    margin-bottom: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .status-label {
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  .status-label.healthy { color: #2ecc71; }
+  .status-label.warning { color: #f1c40f; }
+  .status-label.danger { color: #e74c3c; }
+  .status-label.warming_up, .status-label.no_data { color: #8a8f98; }
+
+  .metric {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    font-size: 14px;
+  }
+  .metric-label { color: #8a8f98; }
+  .metric-value { font-weight: 600; }
+
+  .prob-bar-track {
+    background: #2a2d3a;
+    border-radius: 6px;
+    height: 8px;
+    margin-top: 12px;
+    overflow: hidden;
+  }
+  .prob-bar-fill {
+    height: 100%;
+    transition: width 0.4s ease, background 0.4s ease;
+  }
+</style>
+</head>
+<body>
+  <h1>Sentinel</h1>
+  <div class="subtitle">Real-time system health &amp; failure prediction</div>
+  <div class="grid" id="grid"></div>
+
+  <script>
+    async function refresh() {
+      try {
+        const res = await fetch('/api/status');
+        const data = await res.json();
+        const grid = document.getElementById('grid');
+        grid.innerHTML = '';
+
+        for (const [service, info] of Object.entries(data)) {
+          const status = info.status || 'no_data';
+          const card = document.createElement('div');
+          card.className = `card ${status}`;
+
+          let metricsHtml = '';
+          let barHtml = '';
+
+          if (status === 'no_data') {
+            metricsHtml = `<div class="metric"><span class="metric-label">No data yet</span></div>`;
+          } else if (status === 'warming_up') {
+            metricsHtml = `
+              <div class="metric"><span class="metric-label">Latest latency</span><span class="metric-value">${info.latest_latency_ms} ms</span></div>
+              <div class="metric"><span class="metric-label">Status</span><span class="metric-value">Collecting data...</span></div>
+            `;
+          } else {
+            const prob = info.fail_probability;
+            const barColor = status === 'danger' ? '#e74c3c' : status === 'warning' ? '#f1c40f' : '#2ecc71';
+            metricsHtml = `
+              <div class="metric"><span class="metric-label">Latest latency</span><span class="metric-value">${info.latest_latency_ms} ms</span></div>
+              <div class="metric"><span class="metric-label">Rolling avg latency</span><span class="metric-value">${info.rolling_avg_latency_ms} ms</span></div>
+              <div class="metric"><span class="metric-label">Error rate (recent)</span><span class="metric-value">${(info.rolling_error_rate * 100).toFixed(1)}%</span></div>
+              <div class="metric"><span class="metric-label">Predicted failure risk</span><span class="metric-value">${(prob * 100).toFixed(1)}%</span></div>
+            `;
+            barHtml = `
+              <div class="prob-bar-track">
+                <div class="prob-bar-fill" style="width: ${prob * 100}%; background: ${barColor};"></div>
+              </div>
+            `;
+          }
+
+          card.innerHTML = `
+            <div class="service-name">${service.replace('_', ' ')}</div>
+            <div class="status-label ${status}">${status.replace('_', ' ')}</div>
+            ${metricsHtml}
+            ${barHtml}
+          `;
+          grid.appendChild(card);
+        }
+      } catch (e) {
+        console.error('Failed to fetch status', e);
+      }
+    }
+
+    refresh();
+    setInterval(refresh, 2000);
+  </script>
+</body>
+</html>
