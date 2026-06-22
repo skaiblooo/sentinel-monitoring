@@ -1,0 +1,22 @@
+# Generated data - don't commit, it's reproducible by running the system
+monitoring.db
+*.log
+services/*/logs/
+features.csv
+model.pkl
+scaler.pkl
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+env/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+*.swp
