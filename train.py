@@ -11,6 +11,7 @@ Key design choices explained inline:
   real incidents (recall), and how often did we cry wolf (precision)?
 """
 
+import os
 import pandas as pd
 from sklearn.linear_model import LogisticRegression
 from sklearn.ensemble import RandomForestClassifier
@@ -20,6 +21,8 @@ from sklearn.metrics import (
 )
 import joblib
 
+DATA_DIR = os.environ.get("DATA_DIR", ".")
+
 FEATURES = [
     "response_time_ms", "rolling_latency_avg", "rolling_latency_std",
     "rolling_error_rate", "latency_slope"
@@ -28,7 +31,7 @@ LABEL = "will_fail_soon"
 
 
 def load_data():
-    df = pd.read_csv("features.csv", parse_dates=["timestamp"])
+    df = pd.read_csv(os.path.join(DATA_DIR, "features.csv"), parse_dates=["timestamp"])
     df = df.sort_values("timestamp").reset_index(drop=True)
     return df
 
@@ -98,8 +101,8 @@ def main():
         print(f"  {feat}: {imp:.3f}")
 
     # Save the better model + scaler for use in the dashboard later.
-    joblib.dump(rf, "model.pkl")
-    joblib.dump(scaler, "scaler.pkl")
+    joblib.dump(rf, os.path.join(DATA_DIR, "model.pkl"))
+    joblib.dump(scaler, os.path.join(DATA_DIR, "scaler.pkl"))
     print("\nSaved model.pkl (Random Forest)")
 
 

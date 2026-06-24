@@ -16,9 +16,10 @@ import sqlite3
 import pandas as pd
 import numpy as np
 import bisect
+import os
 
-DB_PATH = "monitoring.db"
-
+DATA_DIR = os.environ.get("DATA_DIR", ".")
+DB_PATH = os.path.join(DATA_DIR, "monitoring.db")
 # How far ahead we want to predict failure. Our simulated leak cycle
 # is compressed into minutes, so we use a short horizon here - but the
 # same code works unchanged with a longer horizon given slower-building
@@ -106,5 +107,5 @@ if __name__ == "__main__":
     ]].tail(20))
     print(f"\nTotal rows: {len(dataset)}")
     print(f"Positive label rate: {dataset['will_fail_soon'].mean():.2%}")
-    dataset.to_csv("features.csv", index=False)
+    dataset.to_csv(os.path.join(DATA_DIR, "features.csv"), index=False)
     print("Saved to features.csv")

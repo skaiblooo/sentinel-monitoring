@@ -4,16 +4,12 @@ services:
   service_a:
     build: ./services/service_a
     container_name: service_a
-    ports:
-      - "5000:5000"
     volumes:
       - ./services/service_a/logs:/app/logs
 
   service_b:
     build: ./services/service_b
     container_name: service_b
-    ports:
-      - "5001:5001"
     volumes:
       - ./services/service_b/logs:/app/logs
     depends_on:
@@ -22,9 +18,58 @@ services:
   service_c:
     build: ./services/service_c
     container_name: service_c
-    ports:
-      - "5002:5002"
     volumes:
       - ./services/service_c/logs:/app/logs
     depends_on:
       - service_b
+
+  load_test:
+    build: ./load_testing
+    container_name: load_test
+    environment:
+      - SERVICE_URL=http://service_c:5002/api/request
+    depends_on:
+      - service_c
+
+  ingest:
+    build: ./ingestion
+    container_name: ingest
+    environment:
+      - DATA_DIR=/data
+      - LOG_A=/logs/service_a/service_a.log
+      - LOG_B=/logs/service_b/service_b.log
+      - LOG_C=/logs/service_c/service_c.log
+    volumes:
+      - data:/data
+      - ./services/service_a/logs:/logs/service_a
+      - ./services/service_b/logs:/logs/service_b
+      - ./services/service_c/logs:/logs/service_c
+    depends_on:
+      - service_a
+      - service_b
+      - service_c
+
+  trainer:
+    build: ./trainer
+    container_name: trainer
+    environment:
+      - DATA_DIR=/data
+    volumes:
+      - data:/data
+    depends_on:
+      - ingest
+
+  dashboard:
+    build: ./dashboard
+    container_name: dashboard
+    environment:
+      - DATA_DIR=/data
+    ports:
+      - "8080:8080"
+    volumes:
+      - data:/data
+    depends_on:
+      - trainer
+
+volumes:
+  data:

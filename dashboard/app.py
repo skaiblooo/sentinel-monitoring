@@ -8,6 +8,7 @@ score, and serves a simple auto-refreshing frontend to visualize it.
 """
 
 import sqlite3
+import os
 import numpy as np
 import pandas as pd
 import joblib
@@ -15,7 +16,9 @@ from flask import Flask, jsonify, render_template
 
 app = Flask(__name__)
 
-DB_PATH = "monitoring.db"
+DATA_DIR = os.environ.get("DATA_DIR", ".")
+DB_PATH = os.path.join(DATA_DIR, "monitoring.db")
+MODEL_PATH = os.path.join(DATA_DIR, "model.pkl")
 WINDOW = 10  # must match the WINDOW used in features.py during training
 
 FEATURES = [
@@ -23,8 +26,16 @@ FEATURES = [
     "rolling_error_rate", "latency_slope"
 ]
 
-model = joblib.load("model.pkl")
 SERVICES = ["service_a", "service_b", "service_c"]
+
+
+def load_model():
+    """Returns the model if it exists, or None if it hasn't been trained
+    yet - lets the dashboard start immediately on a fresh server instead
+    of crashing while waiting for the first training cycle to finish."""
+    if os.path.exists(MODEL_PATH):
+        return joblib.load(MODEL_PATH)
+    return None
 
 
 def get_recent_events(service, limit=WINDOW + 1):
@@ -64,6 +75,7 @@ def compute_live_features(df):
 
 @app.route("/api/status")
 def status():
+    model = load_model()
     results = {}
     for service in SERVICES:
         df = get_recent_events(service)
@@ -76,6 +88,13 @@ def status():
             results[service] = {
                 "status": "warming_up",
                 "latest_latency_ms": round(df["response_time_ms"].iloc[-1], 2)
+            }
+            continue
+
+        if model is None:
+            results[service] = {
+                "status": "model_training",
+                "latest_latency_ms": round(feats["response_time_ms"], 2)
             }
             continue
 

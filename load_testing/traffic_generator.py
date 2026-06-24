@@ -5,9 +5,9 @@ Traffic generator - simulates real user load hitting service_a continuously.
 import time
 import random
 import requests
+import os
 
-SERVICE_URL = "http://localhost:5002/api/request"
-
+SERVICE_URL = os.environ.get("SERVICE_URL", "http://localhost:5002/api/request")
 def run():
     print(f"Sending traffic to {SERVICE_URL} ... Ctrl+C to stop")
     while True:

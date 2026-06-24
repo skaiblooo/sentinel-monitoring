@@ -16,12 +16,13 @@ import time
 import sqlite3
 import os
 
-DB_PATH = "monitoring.db"
+DATA_DIR = os.environ.get("DATA_DIR", ".")
+DB_PATH = os.path.join(DATA_DIR, "monitoring.db")
 
 LOG_FILES = {
-    "service_a": "services/service_a/logs/service_a.log",
-    "service_b": "services/service_b/logs/service_b.log",
-    "service_c": "services/service_c/logs/service_c.log",
+    "service_a": os.environ.get("LOG_A", "services/service_a/logs/service_a.log"),
+    "service_b": os.environ.get("LOG_B", "services/service_b/logs/service_b.log"),
+    "service_c": os.environ.get("LOG_C", "services/service_c/logs/service_c.log"),
 }
 
 
